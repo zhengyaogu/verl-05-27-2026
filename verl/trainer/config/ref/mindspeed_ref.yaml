@@ -32,5 +32,3 @@ mindspeed:
   forward_only: True
   llm_kwargs: ${oc.select:actor_rollout_ref.actor.mindspeed.llm_kwargs,{}}
   mm_kwargs: ${oc.select:actor_rollout_ref.actor.mindspeed.mm_kwargs,{}}
-
-load_weight: True
