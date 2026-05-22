@@ -303,8 +303,7 @@ class EngineRegistry:
                 for current_device in devices:
                     if current_backend not in cls._engines[model_type]:
                         cls._engines[model_type][current_backend] = {}
-                    if current_device not in cls._engines[model_type][current_backend]:
-                        cls._engines[model_type][current_backend][current_device] = engine_class
+                    cls._engines[model_type][current_backend][current_device] = engine_class
 
             return engine_class
 
