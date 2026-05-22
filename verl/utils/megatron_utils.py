@@ -538,9 +538,15 @@ def offload_megatron_model_to_cpu(models):
         else:
             # we need this for ref module
             for _, param in model_chunk.named_parameters():
-                param.data = param.data.to("cpu", non_blocking=True)
-                if param.grad is not None:
-                    param.grad = param.grad.to("cpu", non_blocking=True)
+                if param.device.type != "cpu":
+                    old_data = param.data
+                    param.data = param.data.to("cpu")
+                    old_data.storage().resize_(0)
+                if param.grad is not None and param.grad.device.type != "cpu":
+                    old_grad = param.grad
+                    param.grad = param.grad.to("cpu")
+                    old_grad.storage().resize_(0)
+                    
     gc.collect()
     get_torch_device().empty_cache()
 
