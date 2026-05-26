@@ -110,7 +110,7 @@ ROLLOUT=(
     actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu=4096
     actor_rollout_ref.rollout.calculate_log_probs=True
 
-    actor_rollout_ref.rollout.ignore_eos=True
+    actor_rollout_ref.rollout.ignore_eos=False
     actor_rollout_ref.rollout.enforce_eager=False
     actor_rollout_ref.rollout.max_num_batched_tokens=16384
     actor_rollout_ref.rollout.expert_parallel_size=${EP}
