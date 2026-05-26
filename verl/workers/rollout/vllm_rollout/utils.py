@@ -232,10 +232,13 @@ class vLLMColocateWorkerExtension:
 
         assert self.device is not None
         quant_reload_state = None
+        drafter_quant_reload_state = None
         if is_fp8_model(self.model_runner.vllm_config) and not (peft_config and base_sync_done):
             from verl.utils.vllm.vllm_fp8_utils import prepare_quanted_weights_for_loading
 
             quant_reload_state = prepare_quanted_weights_for_loading(self.model_runner)
+            if self._use_mtp_drafter_weight_sync():
+                drafter_quant_reload_state = prepare_quanted_weights_for_loading(self.model_runner, is_drafter=True)
 
         receiver = BucketedWeightReceiver(
             zmq_handle=self._get_zmq_handle(),
@@ -267,6 +270,12 @@ class vLLMColocateWorkerExtension:
             from verl.utils.vllm.vllm_fp8_utils import process_quanted_weights_after_loading
 
             process_quanted_weights_after_loading(self.model_runner, quant_reload_state)
+            if drafter_quant_reload_state is not None:
+                process_quanted_weights_after_loading(
+                    self.model_runner,
+                    drafter_quant_reload_state,
+                    is_drafter=True,
+                )
             logger.info("FP8/MXFP4: process_weights_after_loading completed")
         elif use_standard_weight_load:
             # Some post-load transforms are non-idempotent; run once after all buckets.
@@ -299,16 +308,12 @@ class vLLMColocateWorkerExtension:
             if is_fp8_model(self.model_runner.vllm_config):
                 logger.info(f"FP8 model detected (async): {self.model_runner.vllm_config.quant_config}")
                 # Convert bf16 weights to fp8 format before loading
-                loaded_params = load_quanted_weights(
-                    weights,
-                    self.model_runner,
-                    prepare_model=not quant_prepared,
-                    process_model=not quant_prepared,
-                )
+                reload_kwargs = {"prepare_model": not quant_prepared, "process_model": not quant_prepared}
+                loaded_params = load_quanted_weights(weights, self.model_runner, **reload_kwargs)
                 logger.info(f"FP8 weights loaded (async), loaded_params: {len(loaded_params)}")
                 # Keep the draft model in sync when present.
                 if self._use_mtp_drafter_weight_sync():
-                    load_quanted_weights(weights, self.model_runner, is_drafter=True)
+                    load_quanted_weights(weights, self.model_runner, is_drafter=True, **reload_kwargs)
             else:
                 logger.info("Loading standard weights (non-FP8, async)")
                 for model in self._iter_all_models():
