@@ -3,6 +3,12 @@ set -x
 MODEL_ID=${MODEL_ID:-Qwen/Qwen3-0.6B}
 MODEL_PATH=${MODEL_PATH:-${HOME}/.cache/models/${MODEL_ID}}
 
+SKIP_ENABLE=True
+SKIP_DUMP_DIR=/home/huxiaobo/data/rollout_dump_sync
+# Double quotes required: expand seq, and quote again when passing to Hydra (value contains no spaces after expand).
+SKIP_STEPS="[1,3,5]"
+SKIP_ACTION=cache
+
 python3 -m verl.trainer.main_ppo \
     algorithm.adv_estimator=gae \
     data.train_files=$HOME/data/gsm8k/train.parquet \
@@ -49,4 +55,8 @@ python3 -m verl.trainer.main_ppo \
     trainer.save_freq=-1 \
     trainer.test_freq=-1 \
     trainer.total_epochs=1 \
-    trainer.total_training_steps=1 $@
+    trainer.total_training_steps=5 \
+    skip.rollout.enable=${SKIP_ENABLE} \
+    skip.rollout.dump_dir=${SKIP_DUMP_DIR} \
+    skip.rollout.steps=${SKIP_STEPS} \
+    skip.rollout.action=${SKIP_ACTION} $@
