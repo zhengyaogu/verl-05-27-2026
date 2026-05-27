@@ -203,6 +203,12 @@ trainer:
   #  mode: "auto", "enable", or "disable"
   use_legacy_worker_impl: auto
 
+  # Remote-backend selector. Set to a registered backend name
+  # (e.g. "arctic") to route training/rollout/log-prob/sync/ckpt through
+  # `verl.remote_backend.RemoteBackend` instead of an in-process engine.
+  # Leave null for the standard in-process verl path.
+  remote_backend: null
+
 # profiler configs
 global_profiler:
 
@@ -310,3 +316,40 @@ ray_kwargs:
 
   # Path to save Ray timeline JSON for performance profiling
   timeline_json_file: null
+
+
+# Per-backend configuration for `verl.remote_backend` adapters. The backend
+# is selected by `trainer.remote_backend` (a string registered in
+# `RemoteBackendRegistry`); each backend nests its config under
+# `remote_backend.<name>`. To plug in a new backend (e.g. "tinker"),
+# add a sibling block here and register the adapter — no changes needed
+# to the rest of this file or `main_ppo.py`.
+remote_backend:
+
+  # Arctic adapter (`verl.trainer.ppo.arctic_rl_client`). Active when
+  # `trainer.remote_backend=arctic`.
+  arctic:
+
+    # whether to use colocate mode
+    colocate: False
+
+    training_gpus: 1
+    sampling_gpus: 1
+    log_prob_gpus: 1
+    sampling_tp_size: 1
+
+    use_zorro: False
+
+    # ray or http: ray would be much faster for payload comms in the en-prem use case
+    comm_protocol: ray
+
+    zero_optimization:
+      # 2 for optim + grad sharding
+      # 3 for optim + grad +weight sharding
+      stage: 0
+
+      offload_optimizer:
+        device: none
+
+      offload_param:
+        device: none
